@@ -122,10 +122,10 @@ Tones (`Tone`): `"neutral" | "ok" | "warn" | "bad" | "info"`.
   }
   ```
   Column `render` modes: `"text"` (default), `"bold"`, `"mono"`, `"badge"` (`toneMap`, `labelMap`, `dot`, `outline`), `"progress"` (`toneMap`).
-- **`kv`** — Key-value list (`cols: 1` hairline rows by default; `cols > 1` grid). Reads `fields` from `source` (or bound `drawer` row), or renders explicit `items`.
+- **`kv`** — Key-value list (`cols: 1` hairline rows by default; `cols > 1` grid). Reads `fields` from `source` (or bound `drawer` row), or renders explicit `items`. Empty values (`""`, `null`, `undefined`) render a muted `—` by default; pass `omitEmpty: true` to drop empty fields instead.
   ```ts
   { type: "kv", cols: 2, fields: [{ label: "ID", field: "id", mono: true }, { label: "Status", field: "status", render: "badge", toneMap: { ok: "ok" } }] }
-  { type: "kv", items: [{ label: "Region", value: { $data: "get_state.region" }, mono: true }] }
+  { type: "kv", omitEmpty: true, items: [{ label: "Region", value: { $data: "get_state.region" }, mono: true }] }
   ```
 - **`progress`** — Progress bar (`value: number | RefSpec`, `max?`, `tone?`, `label?`).
 - **`badges`** — Row of badges and optional pulsing dots: `{ type: "badges", items: [{ label: "Live", tone: "ok", dot: true }], dots: [{ tone: "ok", pulse: true, label: "Live" }] }`.

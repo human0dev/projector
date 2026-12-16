@@ -328,6 +328,12 @@ const spec: ViewSpec = {
                   description: "1 = hairline list (default); >1 = multi-column grid.",
                 },
                 {
+                  prop: "omitEmpty",
+                  type: "boolean",
+                  required: "no",
+                  description: "Omit fields with empty values (default shows —).",
+                },
+                {
                   prop: "source",
                   type: "string",
                   required: "no",

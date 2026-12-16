@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 (2026-12-17)
+- Fixed `<select>` controls inside `.row` / `toolbar` taking 100% width and wrapping onto a separate line instead of sitting inline with search inputs and buttons; added `-webkit-appearance: none` on `select.input` for WebKit chevron rendering and a minimum width on `.row > .grow:has(> .input)` for clean narrow-viewport wrapping.
+- Fixed empty `Kv` / `kv` fields rendering blank space: empty values (`""`, `null`, `undefined`, blank strings, and empty badges) now render a muted `—` fallback by default, and added an optional `omitEmpty` prop (`Kv` and `ViewSpec` `kv` node) to omit empty fields instead.
+
 ## 0.6.0 (2026-12-16)
 - Added `defineSpecUi(spec, opts)`, `ViewSpecSchema`, `NodeSpecSchema`, `ActionSpecSchema`, `RefSchema`, and `specJsonSchema()` for declarative, Zod-validated agent-first UIs covering all 22 component/layout nodes (`stats`, `table`, `toolbar`, `tabs`, `card`, `kv`, `drawer`, `dialog`, `form`, `menu`, `details`, `code`, `progress`, `badges`, `empty`, `skeleton`, `icon`, `text`, `stack`, `row`, `grid`, `separator`) and dynamic refs (`$data`, `$param`, `$row`, `$count`).
 - Added `npx mcp-projector spec` CLI command to print the machine-readable JSON Schema of `ViewSpec`.

@@ -1,5 +1,6 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { CSS } from "../dist/assets.js";
 import { Button, Code, Details, Drawer, defineUi, html, Icon, Kv, Pagination, Progress, Tabs } from "../dist/index.js";
 import { start } from "../src/client/runtime.js";
 
@@ -51,6 +52,43 @@ describe("rich UI components and runtime features", () => {
     expect(kv).toContain('class="kv cols"');
     expect(kv).toContain("--cols:2");
     expect(kv).toContain('<dd class="mono">n-42</dd>');
+
+    const kvFallback = Kv({
+      items: [
+        { label: "EmptyStr", value: "" },
+        { label: "BlankStr", value: "   " },
+        { label: "NullVal", value: null },
+        { label: "UndefVal", value: undefined },
+        { label: "CondFalse", value: false },
+        { label: "EmptyHtml", value: html`` },
+        { label: "Zero", value: 0, mono: true },
+      ],
+    }).__html;
+    expect(kvFallback).toContain('<dt>EmptyStr</dt><dd><span class="muted">—</span></dd>');
+    expect(kvFallback).toContain('<dt>BlankStr</dt><dd><span class="muted">—</span></dd>');
+    expect(kvFallback).toContain('<dt>NullVal</dt><dd><span class="muted">—</span></dd>');
+    expect(kvFallback).toContain('<dt>UndefVal</dt><dd><span class="muted">—</span></dd>');
+    expect(kvFallback).toContain('<dt>CondFalse</dt><dd><span class="muted">—</span></dd>');
+    expect(kvFallback).toContain('<dt>EmptyHtml</dt><dd><span class="muted">—</span></dd>');
+    expect(kvFallback).toContain('<dt>Zero</dt><dd class="mono">0</dd>');
+
+    const kvOmit = Kv({
+      omitEmpty: true,
+      items: [
+        { label: "Empty", value: "" },
+        { label: "Null", value: null },
+        { label: "Zero", value: 0 },
+        { label: "Name", value: "ok" },
+      ],
+    }).__html;
+    expect(kvOmit).not.toContain("Empty");
+    expect(kvOmit).not.toContain("Null");
+    expect(kvOmit).toContain("<dt>Zero</dt><dd>0</dd>");
+    expect(kvOmit).toContain("<dt>Name</dt><dd>ok</dd>");
+    expect(Kv({ omitEmpty: true, items: [{ label: "Only", value: null }] }).__html).toBe("");
+
+    expect(CSS).toMatch(/\.row\s*>\s*select\.input\s*\{[^}]*width:\s*auto[^}]*flex:\s*none/);
+    expect(CSS).toMatch(/select\.input\s*\{[^}]*-webkit-appearance:\s*none;\s*appearance:\s*none/);
   });
 
   describe("runtime: confirm, >6 tabs, and URL sync", () => {

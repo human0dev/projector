@@ -169,4 +169,147 @@ describe("defineSpecUi declarative contract", () => {
       await tGallery.close();
     }
   });
+
+  test("kv handles empty values with muted fallback and omitEmpty, and schema exposes omitEmpty", async () => {
+    const schema = specJsonSchema() as any;
+    const nodes = Object.values(schema.$defs ?? {}).flatMap((d: any) => d.oneOf ?? d.anyOf ?? []);
+    const kvSchema = nodes.find((n: any) => n.properties?.type?.const === "kv");
+    expect(kvSchema.properties.omitEmpty).toEqual({ type: "boolean" });
+
+    const rows = [
+      {
+        id: 1,
+        name: "Task A",
+        emptyStr: "",
+        blankStr: "   ",
+        nullVal: null,
+        count: 0,
+        active: false,
+        emptyBadge: null,
+        mappedEmpty: "",
+      },
+    ];
+
+    const ui = defineSpecUi(
+      {
+        name: "kv-empty",
+        title: "KV Empty",
+        reads: ["get_rows"],
+        body: [
+          {
+            type: "toolbar",
+            between: true,
+            controls: [
+              { type: "input", param: "q", placeholder: "Filter..." },
+              { type: "select", param: "status", options: ["all", "ok"] },
+              { type: "button", action: { label: "Add", opens: "d" } },
+            ],
+          },
+          {
+            type: "drawer",
+            id: "d",
+            title: "Inspector",
+            bind: { source: "get_rows.rows", key: "id", equals: { $param: "id" } },
+            body: [
+              {
+                type: "kv",
+                cols: 2,
+                fields: [
+                  "emptyStr",
+                  "missingField",
+                  { label: "Blank", field: "blankStr" },
+                  { label: "Null", field: "nullVal", mono: true },
+                  { label: "Count", field: "count", mono: true },
+                  { label: "Active", field: "active" },
+                  { label: "EmptyBadge", field: "emptyBadge", render: "badge" },
+                  {
+                    label: "MappedEmpty",
+                    field: "mappedEmpty",
+                    render: "badge",
+                    labelMap: { "": "Unset" },
+                  },
+                ],
+              },
+              {
+                type: "kv",
+                cols: 2,
+                omitEmpty: true,
+                fields: [
+                  "emptyStr",
+                  "missingField",
+                  { label: "Null", field: "nullVal" },
+                  { label: "EmptyBadge", field: "emptyBadge", render: "badge" },
+                  { label: "KeptCount", field: "count" },
+                  { label: "KeptActive", field: "active" },
+                ],
+              },
+              {
+                type: "kv",
+                omitEmpty: true,
+                items: [
+                  { label: "OmittedItem", value: { $row: "nullVal" } },
+                  { label: "OnlyEmpty", value: "" },
+                ],
+              },
+              {
+                type: "kv",
+                items: [
+                  { label: "StaticEmpty", value: { $row: "nullVal" } },
+                  { label: "StaticFalse", value: false },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { web: false },
+    );
+
+    const makeServer = () => {
+      const s = ui.attach(new McpServer({ name: "kv-empty", version: "1.0.0" }));
+      s.registerTool(
+        "get_rows",
+        { description: "Get rows", annotations: { readOnlyHint: true }, inputSchema: z.object({}) },
+        async () => ({ content: [{ type: "text", text: "ok" }], structuredContent: { rows } }),
+      );
+      return s;
+    };
+
+    const t = await testUi(makeServer);
+    try {
+      const v = await t.mount({ id: 1 });
+      const h = v.html();
+
+      // Toolbar renders grow input alongside bare select inside .row
+      expect(h).toContain('<div class="row between"><div class="grow"><input class="input"');
+      expect(h).toContain('<select class="input"');
+
+      // Default kv renders muted em-dash for empty string, blank string, null, undefined, and empty badge
+      expect(h).toContain('<dt>emptyStr</dt><dd><span class="muted">—</span></dd>');
+      expect(h).toContain('<dt>missingField</dt><dd><span class="muted">—</span></dd>');
+      expect(h).toContain('<dt>Blank</dt><dd><span class="muted">—</span></dd>');
+      expect(h).toContain('<dt>Null</dt><dd class="mono"><span class="muted">—</span></dd>');
+      expect(h).toContain('<dt>EmptyBadge</dt><dd><span class="muted">—</span></dd>');
+      expect(h).toContain('<dt>StaticEmpty</dt><dd><span class="muted">—</span></dd>');
+
+      // Non-empty edge values (0, false, explicit labelMap for "") still render cleanly
+      expect(h).toContain('<dt>Count</dt><dd class="mono">0</dd>');
+      expect(h).toContain("<dt>Active</dt><dd>false</dd>");
+      expect(h).toContain("<dt>StaticFalse</dt><dd>false</dd>");
+      expect(h).toContain('<dt>MappedEmpty</dt><dd><span class="badge">Unset</span></dd>');
+
+      // omitEmpty: true removes empty rows while keeping 0 and false
+      expect(h).toContain("<dt>KeptCount</dt><dd>0</dd>");
+      expect(h).toContain("<dt>KeptActive</dt><dd>false</dd>");
+      expect(h).not.toContain("OmittedItem");
+      expect(h).not.toContain("OnlyEmpty");
+      expect(h.match(/<dl\b/g)?.length).toBe(3);
+
+      // No empty <span class="badge"></span> or blank <dd></dd> emitted anywhere
+      expect(h).not.toContain('<span class="badge"></span>');
+      expect(h).not.toMatch(/<dd[^>]*><\/dd>/);
+    } finally {
+      await t.close();
+    }
+  });
 });

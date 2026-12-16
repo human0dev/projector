@@ -182,7 +182,7 @@ Add `pageSize` (and optional `pageParam`, defaulting to `"page"`) directly on an
 
 ## 4. Inspector drawer with Kv and Code
 
-Bind a `drawer` to a row selected via a URL-synced param (`set: { selected: { $row: "id" } }, opens: "task-drawer"`). Inside the drawer, `kv`, `code`, `details`, and `actions` automatically read from the matched row:
+Bind a `drawer` to a row selected via a URL-synced param (`set: { selected: { $row: "id" } }, opens: "task-drawer"`). Inside the drawer, `kv`, `code`, `details`, and `actions` automatically read from the matched row (empty `kv` fields show a muted `—`, or pass `omitEmpty: true` to hide them):
 
 ```ts
 // In table.rowActions:

@@ -208,6 +208,7 @@ export type NodeSpec =
   | {
       type: "kv";
       cols?: number;
+      omitEmpty?: boolean;
       source?: string;
       fields?: z.infer<typeof KvFieldSchema>[];
       items?: z.infer<typeof KvStaticItemSchema>[];
@@ -387,6 +388,7 @@ export const NodeSpecSchema: z.ZodType<NodeSpec> = z.lazy(() =>
     z.object({
       type: z.literal("kv"),
       cols: z.number().int().positive().optional(),
+      omitEmpty: z.boolean().optional(),
       source: z.string().optional(),
       fields: z.array(KvFieldSchema).optional(),
       items: z.array(KvStaticItemSchema).optional(),
@@ -747,12 +749,15 @@ const compileNode = (node: NodeSpec, ctx: EvalCtx): Html => {
     }
 
     case "kv": {
+      const scalar = (v: unknown) => (typeof v === "boolean" ? String(v) : v);
+      const isBlank = (v: unknown) => v == null || (typeof v === "string" && v.trim() === "");
       if (node.items) {
         return Kv({
           cols: node.cols,
+          omitEmpty: node.omitEmpty,
           items: node.items.map((it) => ({
             label: it.label,
-            value: resolveVal(it.value, ctx) ?? "",
+            value: scalar(resolveVal(it.value, ctx)),
             mono: it.mono,
           })),
         });
@@ -760,17 +765,18 @@ const compileNode = (node: NodeSpec, ctx: EvalCtx): Html => {
       const target = (node.source ? getPath(ctx.data, node.source) : ctx.row) as Record<string, unknown> | undefined;
       return Kv({
         cols: node.cols,
+        omitEmpty: node.omitEmpty,
         items: (node.fields ?? []).map((f) => {
-          if (typeof f === "string") return { label: f, value: target ? getPath(target, f) : "" };
-          const raw = target ? getPath(target, f.field) : "";
+          if (typeof f === "string") return { label: f, value: scalar(target ? getPath(target, f) : undefined) };
+          const raw = target ? getPath(target, f.field) : undefined;
           const key = String(raw ?? "");
+          const mapped = f.labelMap?.[key];
+          if (isBlank(raw) && mapped === undefined) return { label: f.label, mono: f.mono, value: undefined };
+          const display = mapped ?? scalar(raw);
           return {
             label: f.label,
             mono: f.mono,
-            value:
-              f.render === "badge"
-                ? Badge({ tone: f.toneMap?.[key] }, f.labelMap?.[key] ?? key)
-                : (f.labelMap?.[key] ?? raw),
+            value: f.render === "badge" && !isBlank(display) ? Badge({ tone: f.toneMap?.[key] }, display) : display,
           };
         }),
       });

@@ -1,5 +1,6 @@
 packages:
   - examples/*
+  - tests/fixtures/*
 # Dependencies allowed to run install scripts (pnpm runs none by default).
 onlyBuiltDependencies:
   - esbuild

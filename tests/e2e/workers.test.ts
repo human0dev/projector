@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { childEnv } from "../helpers.ts";
 
-const DIR = new URL("../../examples/cloudflare-worker", import.meta.url).pathname;
+const DIR = new URL("../fixtures/notes", import.meta.url).pathname;
 const SECRET = "workers-test-secret-".repeat(2);
 const env = childEnv({ WRANGLER_SEND_METRICS: "false", CI: "1" });
 

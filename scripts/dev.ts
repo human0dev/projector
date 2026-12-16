@@ -1,11 +1,11 @@
-// Dev loop: edit the library or the example, see it in the browser. Open http://localhost:3000/dev once.
-// On a change it rebuilds (about 1 s), restarts web-server.ts with seed data, and the open page reloads itself:
+// Dev loop: edit the library or the gallery example, see it in the browser. Open http://localhost:3000/dev once.
+// On a change it rebuilds (about 1 s), restarts web-server.ts, and the open page reloads itself:
 // its poll fails while the server is down, then gets 401, reloads, and /ui/ sends it to /dev for a fresh session.
 import { execSync, spawn } from "node:child_process";
 import { watch } from "node:fs";
 
 const root = new URL("..", import.meta.url).pathname;
-const run = (cmd) => {
+const run = (cmd: string) => {
   try {
     execSync(cmd, { cwd: root, stdio: "inherit" });
     return true;
@@ -13,9 +13,9 @@ const run = (cmd) => {
     return false;
   }
 };
-let child,
-  timer,
-  pending = new Set();
+let child: ReturnType<typeof spawn>,
+  timer: ReturnType<typeof setTimeout>,
+  pending = new Set<string>();
 
 const start = () => {
   child = spawn("node", ["scripts/web-server.ts"], { cwd: root, stdio: "inherit", env: { ...process.env, DEV: "1" } });
@@ -26,11 +26,11 @@ const rebuild = () => {
   pending.clear();
   console.log(`\n[dev] change in ${[lib && "library", ex && "example"].filter(Boolean).join(" + ")}, rebuilding`);
   if (lib && !run("node scripts/build.ts")) return;
-  if (ex && !run("node_modules/.bin/tsc -p examples/notes-server")) return;
+  if (ex && !run("node_modules/.bin/tsc -p examples/gallery")) return;
   child.once("exit", start);
   child.kill();
 };
-const on = (dir, kind) =>
+const on = (dir: string, kind: string) =>
   watch(root + dir, { recursive: true }, () => {
     pending.add(kind);
     clearTimeout(timer);
@@ -38,5 +38,5 @@ const on = (dir, kind) =>
   });
 
 on("src", "lib");
-on("examples/notes-server/src", "example");
+on("examples/gallery/src", "example");
 start();

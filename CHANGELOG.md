@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 (2026-12-16)
+- Added `defineSpecUi(spec, opts)`, `ViewSpecSchema`, `NodeSpecSchema`, `ActionSpecSchema`, `RefSchema`, and `specJsonSchema()` for declarative, Zod-validated agent-first UIs covering all 22 component/layout nodes (`stats`, `table`, `toolbar`, `tabs`, `card`, `kv`, `drawer`, `dialog`, `form`, `menu`, `details`, `code`, `progress`, `badges`, `empty`, `skeleton`, `icon`, `text`, `stack`, `row`, `grid`, `separator`) and dynamic refs (`$data`, `$param`, `$row`, `$count`).
+- Added `npx mcp-projector spec` CLI command to print the machine-readable JSON Schema of `ViewSpec`.
+- Replaced `examples/notes-server` and `examples/cloudflare-worker` with `examples/gallery` — a single visual Component Library & ViewSpec reference built with `defineSpecUi` — and consolidated the Node and Cloudflare Workers (`workerd` + D1) test fixtures into `tests/fixtures/notes/`.
+- Updated agent skill (`skills/mcp-projector/SKILL.md`), added `skills/mcp-projector/references/spec.md`, and refreshed `recipes.md`, `troubleshooting.md`, `README.md`, `AGENTS.md`, and `docs/` for `defineSpecUi`.
+
 ## 0.5.1 (2026-12-11)
 - Added `Kv` (`KvItem`) key-value list component with optional `cols` multi-column layout and `mono` values for inspector drawers and detail views.
 

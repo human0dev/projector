@@ -19,8 +19,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      # Skips the Worker example, so wrangler and workerd are never downloaded.
-      - run: pnpm install --frozen-lockfile --filter mcp-projector --filter notes-server-example
+      # Skips the Worker test fixture, so wrangler and workerd are never downloaded.
+      - run: pnpm install --frozen-lockfile --filter mcp-projector --filter gallery-example
       # Builds (type check and size budgets), type-checks the tests, then runs the unit project.
       - run: pnpm test
       # The tarball must carry a built dist.

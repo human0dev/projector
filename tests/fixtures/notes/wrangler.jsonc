@@ -1,6 +1,6 @@
 {
-  "name": "projector-notes",
-  "main": "src/index.ts",
+  "name": "projector-notes-fixture",
+  "main": "worker.ts",
   "compatibility_date": "2026-01-01",
   "d1_databases": [{ "binding": "DB", "database_name": "notes" }]
 }

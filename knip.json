@@ -2,21 +2,15 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
     ".": {
-      "entry": [
-        "scripts/*.ts",
-        "bin/*.mjs",
-        "src/client/entry-*.ts"
-      ],
-      "project": [
-        "src/**/*.ts",
-        "scripts/**/*.ts",
-        "tests/**/*.ts"
-      ]
+      "entry": ["scripts/*.ts", "bin/*.mjs", "src/client/entry-*.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
-    "examples/notes-server": {},
-    "examples/cloudflare-worker": {
-      "ignoreDependencies": ["wrangler"],
-      "ignoreBinaries": ["wrangler"]
+    "examples/gallery": {
+      "entry": ["src/index.ts", "src/server.ts", "src/ui.ts"]
+    },
+    "tests/fixtures/notes": {
+      "entry": ["server.ts", "ui.ts"],
+      "ignoreDependencies": ["wrangler"]
     }
   }
 }

@@ -1,11 +1,31 @@
+// Cloudflare Workers + D1 test fixture (run locally by tests/e2e/workers.test.ts via `wrangler dev`).
+// @ts-expect-error cloudflare:workers is provided by workerd at runtime
 import { env } from "cloudflare:workers";
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { defineSpecUi, themes } from "mcp-projector";
 import { z } from "zod";
-import { ui } from "./ui.js";
+import { notesSpec, parseNotes } from "./spec.ts";
 
-// Notes live in D1, for one user ("local": this example has no sign-in, and projector's default identity is "local" too).
 const USER = "local";
 const db = () => env.DB;
+
+const ui = defineSpecUi(notesSpec, {
+  attachTo: ["list_notes"],
+  css: themes.terminal,
+  parse: { list_notes: parseNotes },
+  web: {
+    origin: env.UI_ORIGIN,
+    secret: env.UI_SECRET,
+    claim: async (id, exp) => {
+      await db().prepare("DELETE FROM used_links WHERE exp < ?").bind(Date.now()).run();
+      return (
+        (await db().prepare("INSERT OR IGNORE INTO used_links (id, exp) VALUES (?, ?)").bind(id, exp).run()).meta
+          .changes === 1
+      );
+    },
+    mcp: (req) => handleMcp(req),
+  },
+});
 
 function createServer() {
   const server = ui.attach(new McpServer({ name: "notes", version: "1.0.0" }));
@@ -20,7 +40,7 @@ function createServer() {
       const id = (await db()
         .prepare("SELECT COALESCE(MAX(id), 0) + 1 AS id FROM notes WHERE user = ?")
         .bind(USER)
-        .first<number>("id"))!;
+        .first("id"))!;
       await db()
         .prepare("INSERT INTO notes (user, id, title, body) VALUES (?, ?, ?, ?)")
         .bind(USER, id, title, body)
@@ -40,12 +60,12 @@ function createServer() {
       const { results } = await db()
         .prepare("SELECT id, title, pinned FROM notes WHERE user = ? ORDER BY id")
         .bind(USER)
-        .all<{ id: number; title: string; pinned: number }>();
+        .all();
       return {
         content: [
           {
             type: "text",
-            text: results.map((n) => `#${n.id}${n.pinned ? " (pinned)" : ""} ${n.title}`).join("\n") || "No notes",
+            text: results.map((n: any) => `#${n.id}${n.pinned ? " (pinned)" : ""} ${n.title}`).join("\n") || "No notes",
           },
         ],
       };
@@ -62,7 +82,7 @@ function createServer() {
       const n = await db()
         .prepare("UPDATE notes SET pinned = 1 - pinned WHERE user = ? AND id = ? RETURNING id, pinned")
         .bind(USER, id)
-        .first<{ id: number; pinned: number }>();
+        .first();
       return { content: [{ type: "text", text: n ? `#${n.id} pinned=${!!n.pinned}` : "Not found" }] };
     },
   );
@@ -79,7 +99,7 @@ function createServer() {
           "UPDATE notes SET title = COALESCE(?, title), body = COALESCE(?, body) WHERE user = ? AND id = ? RETURNING id, title",
         )
         .bind(title ?? null, body ?? null, USER, id)
-        .first<{ id: number; title: string }>();
+        .first();
       return n
         ? { content: [{ type: "text", text: `Updated note #${n.id}: ${n.title}` }] }
         : { content: [{ type: "text", text: `No note #${id}` }], isError: true };
@@ -89,7 +109,15 @@ function createServer() {
   return server;
 }
 
-// The /mcp endpoint, stateless: a new server for every request. The Worker routes /mcp here, and web.mcp (ui.ts) gives
-// it to projector, so a browser's calls come in the same way an agent's do.
-// (server.ts and ui.ts import each other, which is fine: each uses the other only inside a function.)
-export const handleMcp = (request: Request): Promise<Response> => createMcpHandler(createServer).fetch(request);
+const handleMcp = (request: Request): Promise<Response> => createMcpHandler(createServer).fetch(request);
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    if (pathname === "/mcp") return handleMcp(request);
+    if (pathname === "/ui" || pathname.startsWith("/ui/"))
+      return (await ui.site!.fetch(request)) ?? new Response("Not found", { status: 404 });
+    if (pathname === "/") return Response.redirect(new URL("/ui/", request.url).href, 302);
+    return new Response("Not found", { status: 404 });
+  },
+};

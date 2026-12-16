@@ -1,6 +1,19 @@
 /** CSS strings. TOKENS + KIT is what every UI ships by default; use them with defineUi({ bare: true, css }). */
 export { KIT, THEMES as themes, TOKENS } from "./assets.js";
 export { attrs, cx, esc, type Html, html, raw } from "./html.js";
+export {
+  type ActionSpec,
+  ActionSpecSchema,
+  defineSpecUi,
+  type NodeSpec,
+  NodeSpecSchema,
+  RefSchema,
+  type RefSpec,
+  type SpecUiOptions,
+  specJsonSchema,
+  type ViewSpec,
+  ViewSpecSchema,
+} from "./spec.js";
 export * from "./ui/components.js";
 export {
   defineUi,

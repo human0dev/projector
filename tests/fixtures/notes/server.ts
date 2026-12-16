@@ -1,7 +1,7 @@
 import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { store, userOf } from "./store.js";
-import { ui } from "./ui.js";
+import { store, userOf } from "./store.ts";
+import { ui } from "./ui.ts";
 
 export function createServer() {
   const server = ui.attach(new McpServer({ name: "notes", version: "1.0.0" }));
@@ -53,9 +53,5 @@ export function createServer() {
   return server;
 }
 
-// The MCP endpoint, stateless: a new server for every request. web.mcp (ui.ts) gives it to projector, so a browser's
-// calls come in the way an agent's would. To serve agents over HTTP too, route POST /mcp here, behind the same auth, and
-// pass the authInfo it found: handler.fetch(request, { authInfo }).
-// (server.ts and ui.ts import each other, which is fine: each uses the other only inside a function.)
 const handler = createMcpHandler(createServer);
 export const handleMcp = (request: Request): Promise<Response> => handler.fetch(request);

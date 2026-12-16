@@ -1,18 +1,18 @@
 {
   "name": "mcp-projector",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Bolt a live, styled human UI onto any MCP server. No framework.",
   "scripts": {
     "build": "node scripts/build.ts",
-    "typecheck": "tsc -p tests && tsc -p examples/notes-server --noEmit",
+    "typecheck": "tsc -p tests && tsc -p examples/gallery --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
     "knip": "knip",
     "test": "pnpm build && pnpm typecheck && vitest run --project unit",
-    "test:web": "pnpm build && pnpm -F notes-server-example build && vitest run --project web",
+    "test:web": "pnpm build && vitest run --project web",
     "test:workers": "pnpm build && vitest run --project workers",
     "test:watch": "vitest --project unit",
-    "dev": "pnpm build && pnpm -F notes-server-example build && node scripts/dev.ts"
+    "dev": "pnpm build && pnpm -F gallery-example build && node scripts/dev.ts"
   },
   "keywords": [
     "mcp",

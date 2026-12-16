@@ -22,30 +22,34 @@ With npm: `npm install github:jarrod/projector#latest`. Your lockfile records th
 
 ## 2. Write `src/ui.ts`
 
-```ts
-import { defineUi, html, Header, Table, Button } from "mcp-projector";
+Prefer `defineSpecUi` (a Zod-validated declarative `ViewSpec`; run `npx mcp-projector spec` for the full JSON Schema, or see [`skills/mcp-projector/references/spec.md`](../skills/mcp-projector/references/spec.md)). Use `defineUi` only when you need bespoke HTML.
 
-export const ui = defineUi({
-  name: "notes",
-  attachTo: ["list_notes"],     // for apps that support MCP Apps (untested)
-  view: async ({ call }) => {
-    const { structuredContent } = await call("list_notes");   // your tool, as the viewer
-    return html`
-      ${Header({ title: "Notes" })}
-      ${Table({
-        id: "notes", rows: structuredContent?.notes ?? [], rowKey: (n) => n.id,
-        columns: [
-          { label: "Title", key: "title" },
-          { label: "", cell: (n) => Button({ size: "sm", tool: "pin_note", args: { id: n.id } }, "Pin") },
-        ],
-      })}`;
+```ts
+import { defineSpecUi } from "mcp-projector";
+
+export const ui = defineSpecUi(
+  {
+    name: "notes",
+    title: "Notes",
+    reads: ["list_notes"],
+    body: [
+      {
+        type: "table",
+        id: "notes",
+        source: "list_notes.notes",
+        rowKey: "id",
+        columns: [{ label: "Title", field: "title" }],
+        rowActions: [{ label: "Pin", size: "sm", tool: "pin_note", args: { id: { $row: "id" } } }],
+      },
+    ],
   },
-});
+  { attachTo: ["list_notes"] }, // for apps that support MCP Apps (untested)
+);
 ```
 
 The view gets its data by calling `list_notes`, and the button calls `pin_note`: the same tools the agent calls, through the same handler, as the person viewing.
 
-This assumes `list_notes` returns `structuredContent` and is annotated `readOnlyHint: true`. If it returns only text, read the text: the [example](https://github.com/jarrod/projector/blob/main/examples/notes-server/src/ui.ts) does. If it isn't annotated, list it in `reads: ["list_notes"]` rather than editing the tool. A view can only call read tools, so rendering never changes data.
+This assumes `list_notes` returns `structuredContent` and is annotated `readOnlyHint: true`. If it returns only text, pass a `parse` function in `defineSpecUi` (or parse `r.content[0].text` in `defineUi`): see [`tests/fixtures/notes/spec.ts`](https://github.com/jarrod/projector/blob/main/tests/fixtures/notes/spec.ts). If it isn't annotated, list it in `reads: ["list_notes"]` rather than editing the tool. A view can only call read tools, so rendering never changes data.
 
 ## 3. Attach it
 
@@ -62,11 +66,13 @@ That's the whole integration. Your tools, schemas and results don't change, and 
 Give the UI its public address, a secret and your MCP endpoint, and route requests to it:
 
 ```ts
-export const ui = defineUi({ name: "notes", view, web: {
-  origin: process.env.UI_ORIGIN,     // e.g. "https://notes.example.com"
-  secret: process.env.UI_SECRET,     // 32+ random characters, the same on every instance
-  mcp: "http://127.0.0.1:3000/mcp",  // your own stateless MCP endpoint
-} });
+export const ui = defineSpecUi(spec, {
+  web: {
+    origin: process.env.UI_ORIGIN,     // e.g. "https://notes.example.com"
+    secret: process.env.UI_SECRET,     // 32+ random characters, the same on every instance
+    mcp: "http://127.0.0.1:3000/mcp",  // your own stateless MCP endpoint
+  },
+});
 
 http.createServer((req, res) => ui.site!.node(req, res)).listen(3000);   // or ui.site!.fetch(request)
 ```
@@ -85,9 +91,10 @@ Skip this step for a stdio server a local agent runs on your machine: projector 
 
 Ask your agent to show you the notes UI. It calls `open_notes_in_browser`, and you get a single-use link that opens the UI in your browser.
 
-To look at it without an agent, render a static page:
+To look at it without an agent, print the `ViewSpec` JSON Schema or render a static preview page:
 
 ```bash
+npx mcp-projector spec
 npx mcp-projector preview dist/ui.js > preview.html
 ```
 
@@ -143,7 +150,7 @@ mkdir -p .agents/skills && cp -r node_modules/mcp-projector/skills/mcp-projector
 
 ## Next
 
-- A fuller example: [`examples/notes-server`](https://github.com/jarrod/projector/blob/main/examples/notes-server/src/ui.ts) has search, tabs, a dialog form, a row action and web mode.
+- A complete visual reference example: [`examples/gallery`](https://github.com/jarrod/projector/blob/main/examples/gallery/src/ui.ts) showcases every `defineSpecUi` component with live previews, spec snippets, and props tables.
 - [Building a UI](building-a-ui.md) covers params, actions, styling and the mistakes people make.
 - [How it works](how-it-works.md) explains what happens on each update.
 - Every component and option is typed and documented in the package's types: start at [`components.ts`](https://github.com/jarrod/projector/blob/main/src/ui/components.ts), shipped as `dist/ui/components.d.ts` in the package.

@@ -39,42 +39,42 @@ This skill can be newer than the installed release. Where they differ, the insta
 
 ## 4. Add and attach the view
 
-Create `src/ui.ts` (or the matching JavaScript file). Adapt the tool names, title, fields and `attachTo` tool to the project. The view reads with `call(tool, args)`, which runs the server's own tool as the person viewing, so the tool scopes data as it already does.
+Create `src/ui.ts` (or the matching JavaScript file). Prefer **`defineSpecUi`** (declarative, Zod-validated `ViewSpec`). Read [the ViewSpec reference](references/spec.md) or run `npx mcp-projector spec` for the full catalog of nodes (`table`, `stats`, `toolbar`, `tabs`, `card`, `kv`, `drawer`, `dialog`, `form`, `menu`, `details`, `code`, `progress`, `badges`, `empty`, `skeleton`, `icon`, `text`, `stack`, `row`, `grid`, `separator`), refs (`$data`, `$param`, `$row`, `$count`), and actions. Use **`defineUi`** only when you need custom HTML beyond the spec nodes.
 
-`call` only runs read tools: annotated `readOnlyHint: true`, or listed in `reads`. Add a tool to `reads` only if it changes nothing. Leave the server's annotations as they are.
+Adapt the tool names, title, fields and `attachTo` tool to the project. `reads` lists read tools to call on every sync (annotated `readOnlyHint: true`, or read-only tools whose annotations you don't want to touch).
 
 ```ts
-import { defineUi, Empty, Header, html, Table } from "mcp-projector";
+import { defineSpecUi } from "mcp-projector";
 
-export const ui = defineUi({
-  name: "notes",
-  attachTo: ["list_notes"],
-  reads: ["list_notes"], // only reads, but not annotated readOnlyHint
-  view: async ({ call }) => {
-    const r = await call("list_notes");
-    const notes = r.isError ? [] : r.structuredContent?.notes ?? [];
-    return html`
-      ${Header({ title: "Notes" })}
-      ${Table({
+export const ui = defineSpecUi(
+  {
+    name: "notes",
+    title: "Notes",
+    reads: ["list_notes"],
+    body: [
+      {
+        type: "table",
         id: "notes",
-        rows: notes,
-        rowKey: (note) => note.id,
-        columns: [{ label: "Title", key: "title" }],
-        empty: Empty({ title: "No notes yet" }),
-      })}`;
+        source: "list_notes.notes",
+        rowKey: "id",
+        columns: [{ label: "Title", field: "title" }],
+        empty: { title: "No notes yet" },
+      },
+    ],
   },
-});
+  { attachTo: ["list_notes"] },
+);
 ```
 
-If the tool returns only text, parse `r.content[0].text` into rows, and show the text as it is if it doesn't parse. `examples/notes-server/src/ui.ts` in the Projector repository does this.
+If a read tool returns only text instead of `structuredContent`, pass `parse: { list_notes: (r) => ({ notes: ... }) }` in the second argument to `defineSpecUi` (see `examples/gallery/src/ui.ts` for a full `defineSpecUi` reference).
 
-If the UI has actions, add a control for each chosen tool, matching its schema. For a row action, import `Button` and add a column:
+If the UI has actions, add `rowActions` on a `table`, `actions` on the top-level spec, or a `form` / `dialog` node matching the tool's schema (add `confirm: "Delete?"` on destructive actions):
 
 ```ts
-{ label: "", cell: (note) => Button({ size: "sm", tool: "pin_note", args: { id: note.id } }, "Pin") }
+rowActions: [{ size: "sm", label: "Pin", tool: "pin_note", args: { id: { $row: "id" } } }]
 ```
 
-Form fields, inputs and selects send text, and checkboxes send booleans. Values in `args` keep their JSON type, so pass ids and other numbers there: a `z.number()` schema rejects a string. For other controls and their props, read the documented types in `node_modules/mcp-projector/dist/ui/components.d.ts`, and see [recipes](references/recipes.md) for common patterns.
+Form fields, inputs and selects send text, and checkboxes send booleans. Values in `args` keep their JSON type, so pass ids and other numbers there: a `z.number()` schema rejects a string. See [spec reference](references/spec.md) for every `ViewSpec` node, [recipes](references/recipes.md) for common patterns, and `node_modules/mcp-projector/dist/ui/components.d.ts` if using `defineUi` directly.
 
 Import the UI where the server is created. Wrap the existing constructor call once per instance, before any tools are registered. This is the only change to existing server code.
 
@@ -96,11 +96,13 @@ A server reached over the network (an HTTP MCP endpoint, a container, Workers) n
 4. **Routing**: send HTTP requests to `ui.site.node` (Node, Express) or `ui.site.fetch` (fetch runtimes, Workers).
 
 ```ts
-export const ui = defineUi({ name: "notes", view, web: {
-  origin: process.env.UI_ORIGIN,
-  secret: process.env.UI_SECRET,
-  mcp: "http://127.0.0.1:3000/mcp",
-} });
+export const ui = defineSpecUi(spec, {
+  web: {
+    origin: process.env.UI_ORIGIN,
+    secret: process.env.UI_SECRET,
+    mcp: "http://127.0.0.1:3000/mcp",
+  },
+});
 
 http.createServer((req, res) => ui.site!.node(req, res)).listen(3000);
 ```

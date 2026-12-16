@@ -37,11 +37,14 @@ Find the symptom, check the cause, apply the fix.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `The view can only call read tools: ...` | The view called a tool that isn't annotated `readOnlyHint` and isn't in `reads` | If it only reads, add it to `defineUi({ reads })`. If it changes data, use it from a button or form instead |
+| `defineSpecUi` throws a Zod validation error at startup | Invalid node `type`, missing required `id`/`rowKey` on `table`, or malformed ref/prop | Check `skills/mcp-projector/references/spec.md` or run `npx mcp-projector spec` for the exact schema |
+| A `defineSpecUi` table renders empty though the read tool returns data | `source` dot-path doesn't match `structuredContent`, or the tool returns text instead of `structuredContent` | Verify `source` starts with the read tool name (e.g. `"list_notes.notes"`), or pass `parse: { list_notes: ... }` in `defineSpecUi(spec, { parse })` |
+| A `drawer` always shows the first item or "Nothing selected" | `bind.equals` (`{ $param: "..." }`) doesn't match the `set` param name or `bind.key` | Match `set: { item: { $row: "id" } }` with `bind: { source, key: "id", equals: { $param: "item" } }` |
+| `The view can only call read tools: ...` | The view called a tool that isn't annotated `readOnlyHint` and isn't in `reads` | If it only reads, add it to `reads`. If it changes data, use it from a button or form instead |
 | `call needs a viewer: ...` | `ui.render()` or `ui.preview()` ran a view that calls tools, outside an MCP request or browser session | Render through `testUi`, which calls tools for real |
 | The UI shows text instead of a table | The read tool returns only text | Parse `content[0].text`, or show it as text. Don't change the tool |
 | `` view must return html`...`. `` | The view returned a string, `undefined` or a component's raw output of another type | Return an `html` template. Wrap strings with `html` or `esc` |
-| A viewer sees an error or an old screen, agent calls are fine | The view threw. Only that viewer's sync fails | Make the view total: `try`/`catch` around data reads and render a fallback ([recipes](recipes.md#13-a-view-that-cant-throw)) |
+| A viewer sees an error or an old screen, agent calls are fine | The view threw. Only that viewer's sync fails | Make the view total: `try`/`catch` around data reads and render a fallback ([recipes](recipes.md#9-custom-html-escape-hatch-defineui)) |
 | Params are `undefined` or the wrong type | Params are untrusted and start empty | `String(params.q ?? "")`; clamp numbers; check against an allowed list |
 | Every row flashes on each change | Repeating elements have no ids | `Table({ id, rowKey })`; an `id` on each `li` or card |
 | Rows in one of two tables never update | Both tables use the same `id`, so row ids collide | Give each table its own `id` |

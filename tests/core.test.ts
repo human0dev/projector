@@ -4,7 +4,7 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { attrs, defineUi, html, Menu } from "mcp-projector";
 import { testUi } from "mcp-projector/testing";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { createServer } from "../examples/notes-server/src/server.ts";
+import { createServer } from "./fixtures/notes/server.ts";
 import { err, textOf } from "./helpers.ts";
 
 const SECRET = "test-secret-test-secret-test-secret-0123";

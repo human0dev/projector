@@ -4,7 +4,7 @@ An MCP server has two audiences: the model, which calls tools, and the people wo
 
 ## Three ideas
 
-- **The UI is one server function that reads through your tools.** `view({ call, params })` calls the server's read tools and returns HTML. Projector has no other way to your data. Nothing renders in the browser.
+- **The UI is a server-side projection that reads through your tools.** `defineSpecUi` validates a declarative `ViewSpec` and compiles it to HTML on every check (or use `defineUi` for custom `view({ call, params })` HTML). Both read only through the server's read tools. Projector has no other way to your data, and nothing renders in the browser.
 - **Buttons call your tools.** A click goes through the server's own `tools/call` handler, so the same validation and the same handler run as when the agent calls the tool. Reads from the view take the same path, limited to read tools.
 - **Pages check for changes.** Every open page asks every 5 seconds (`poll`), and straight after its own action. The server runs the view and sends HTML only if it changed. Changes from anywhere, by the agent, a person or the server itself, show up within one check.
 

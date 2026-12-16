@@ -4,11 +4,16 @@ The MCP server is the app, and agents do the work through its tools. This librar
 
 ## Integrate
 
-For the full walkthrough, follow the skill in `skills/mcp-projector/SKILL.md`. In short:
+For the full walkthrough, follow the skill in `skills/mcp-projector/SKILL.md`. Prefer `defineSpecUi` (validated declarative `ViewSpec`, schema via `npx mcp-projector spec` or `specJsonSchema()`) for standard dashboards, tables, forms, and inspectors; use `defineUi` when you need a bespoke HTML layout:
 
 ```ts
-// src/ui.ts: all UI code lives in this one file
-export const ui = defineUi({ name: "notes", view: async ({ call, params }) => html`...${(await call("list_notes")).structuredContent}...` });
+// src/ui.ts: declarative agent-first UI (recommended)
+export const ui = defineSpecUi({
+  name: "notes",
+  title: "Notes",
+  reads: ["list_notes"],
+  body: [{ type: "table", id: "notes", source: "list_notes.notes", rowKey: "id", columns: [{ label: "Title", field: "title" }] }],
+});
 
 // where the server is created: the only change to existing code
 const server = ui.attach(new McpServer({ name: "notes", version: "1.0.0" }));
@@ -21,7 +26,7 @@ const server = ui.attach(new McpServer({ name: "notes", version: "1.0.0" }));
 - `call` only runs read tools: `readOnlyHint: true`, or listed in `defineUi({ reads })`. Use `reads` for an unannotated tool that only reads; never for one that writes.
 - Open pages check for changes every 5 seconds (`poll`) and after their own actions. Don't add a way for server code to signal changes.
 - `view` must return `` html`...` ``. Values are escaped. Use `raw()` only for HTML you built yourself.
-- No client JavaScript. For interaction, use `tool`, `set` (view params), `Dialog`, `Menu` and `Tabs`.
+- No client JavaScript. For interaction, use `tool`, `set` (URL-synced view params in web mode), `confirm`, `Dialog`, `Drawer`, `Menu`, `Details`, and `Tabs`.
 - Give anything that repeats an `id`. A `Table` needs `id` and `rowKey`, or its rows rebuild and lose focus.
 - Form values arrive as strings. Put ids and numbers in `args`.
 - `params` comes from the viewer and can hold any JSON, so read it defensively: `String(params.q ?? "")`.
@@ -37,8 +42,9 @@ Test with `testUi` from `mcp-projector/testing`: it drives the server as an agen
 
 | Need | File |
 |---|---|
+| Declarative `ViewSpec` catalog (nodes, refs, actions) | `skills/mcp-projector/references/spec.md`, `npx mcp-projector spec`, and `dist/spec.d.ts` (`src/spec.ts`) |
 | Components, props and options | The types in `dist/ui/components.d.ts`, `dist/ui.d.ts` and `dist/web.d.ts` (in this repo: `src/ui/components.ts`, `src/ui.ts`, `src/web.ts`) |
-| Patterns: queues, filters, paging, detail views | `skills/mcp-projector/references/recipes.md` |
+| Patterns: queues, filters, paging, drawers, settings | `skills/mcp-projector/references/recipes.md` |
 | From a symptom to its fix | `skills/mcp-projector/references/troubleshooting.md` |
 | Links, sessions, hosting | `docs/web-mode.md` |
 | What changed between versions | `CHANGELOG.md` |

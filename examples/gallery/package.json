@@ -1,10 +1,10 @@
 {
-  "name": "cloudflare-worker-example",
+  "name": "gallery-example",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "types": "wrangler types"
+    "build": "tsc -p .",
+    "start": "node dist/index.js"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.4.0",
@@ -12,6 +12,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "wrangler": "^4.168.0"
+    "@types/node": "^22.0.0",
+    "typescript": "^7.0.2"
   }
 }

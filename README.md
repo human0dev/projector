@@ -22,7 +22,8 @@
 - Each browser request uses the agent's auth. Projector adds no sign-in and no state.
 - Open pages check for changes every 5 seconds.
 - Themes: light and dark, `terminal`, `pop`, or custom CSS.
-- About 2.5 KB of browser JavaScript. You write no client code.
+- About 3 KB of browser JavaScript. You write no client code.
+- Declarative `defineSpecUi` contract (`npx mcp-projector spec` prints the JSON Schema), plus `defineUi` for custom HTML layouts.
 
 ## Requirements
 
@@ -48,26 +49,25 @@ Do these steps when the user asks for a UI, dashboard or live view of an MCP ser
 
 You write one new file and change one line. This example is for a server with the tools `list_todos` and `complete_todo`.
 
-`src/ui.ts`:
+`src/ui.ts` (using `defineSpecUi`, the recommended declarative spec; run `npx mcp-projector spec` for the full JSON Schema, or use `defineUi` for custom HTML):
 
 ```ts
-import { defineUi, html, Header, Table, Button } from "mcp-projector";
+import { defineSpecUi } from "mcp-projector";
 
-export const ui = defineUi({
+export const ui = defineSpecUi({
   name: "todos",
-  view: async ({ call }) => {
-    const { structuredContent } = await call("list_todos");
-    const todos: { id: number; title: string }[] = structuredContent.todos;
-    return html`
-      ${Header({ title: "Todos" })}
-      ${Table({
-        id: "todos", rows: todos, rowKey: (t) => t.id,
-        columns: [
-          { label: "Todo", key: "title" },
-          { label: "", cell: (t) => Button({ tool: "complete_todo", args: { id: t.id } }, "Done") },
-        ],
-      })}`;
-  },
+  title: "Todos",
+  reads: ["list_todos"],
+  body: [
+    {
+      type: "table",
+      id: "todos",
+      source: "list_todos.todos",
+      rowKey: "id",
+      columns: [{ label: "Todo", field: "title" }],
+      rowActions: [{ label: "Done", tool: "complete_todo", args: { id: { $row: "id" } } }],
+    },
+  ],
 });
 ```
 
@@ -117,10 +117,11 @@ All paths are in `node_modules/mcp-projector/`. Each file matches the installed 
 | Task | File |
 |---|---|
 | Integrate, step by step | [`skills/mcp-projector/SKILL.md`](skills/mcp-projector/SKILL.md) |
+| Declarative `ViewSpec` catalog | [`skills/mcp-projector/references/spec.md`](skills/mcp-projector/references/spec.md), or `npx mcp-projector spec` |
 | Rules for agents | [`AGENTS.md`](AGENTS.md) |
 | Walkthrough and tests | [`docs/getting-started.md`](docs/getting-started.md) |
 | Components and styles | [`docs/building-a-ui.md`](docs/building-a-ui.md), then `dist/ui/components.d.ts` |
-| Patterns: queues, filters, paging | [`skills/mcp-projector/references/recipes.md`](skills/mcp-projector/references/recipes.md) |
+| Patterns: queues, filters, paging, drawers | [`skills/mcp-projector/references/recipes.md`](skills/mcp-projector/references/recipes.md) |
 | Errors and fixes | [`skills/mcp-projector/references/troubleshooting.md`](skills/mcp-projector/references/troubleshooting.md) |
 | Links, auth and hosting | [`docs/web-mode.md`](docs/web-mode.md) |
 | Changes between versions | [`CHANGELOG.md`](CHANGELOG.md) |

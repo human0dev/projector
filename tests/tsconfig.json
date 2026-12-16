@@ -14,5 +14,6 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true
   },
-  "include": ["./**/*.ts", "../scripts/*.ts", "../vitest.config.ts"]
+  "include": ["./**/*.ts", "../scripts/*.ts", "../vitest.config.ts"],
+  "exclude": ["./fixtures/notes/worker.ts"]
 }

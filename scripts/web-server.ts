@@ -1,14 +1,17 @@
-// Runs the notes MCP server + its web UI, and an "agent" MCP client that supports URL elicitation.
+// Serves the gallery example in DEV=1 mode (`pnpm dev` -> http://localhost:3000/dev),
+// or the Notes test fixture in non-DEV mode (`pnpm test:web`).
 import http from "node:http";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 
 process.env.UI_ORIGIN ??= "http://localhost:3000"; // this file serves ui.site.node there
 process.env.UI_SECRET ??= "test-only-secret-never-use-in-production-0123";
-// Imported after the env is set: the example reads UI_ORIGIN and UI_SECRET when it loads. The example's dist/ is a
-// build output (`pnpm -F notes-server-example build`), so the path is a variable: the type check runs without it.
-const EXAMPLE = "../examples/notes-server/dist/";
-const { createServer } = await import(EXAMPLE + "server.js");
-const { ui } = await import(EXAMPLE + "ui.js");
+// Imported after env is set so ui.ts picks up UI_ORIGIN and UI_SECRET.
+const GALLERY = "../examples/gallery/dist/";
+const { createServer } = process.env.DEV
+  ? await import(`${GALLERY}server.js`)
+  : await import("../tests/fixtures/notes/server.ts");
+const { ui } = process.env.DEV ? await import(`${GALLERY}ui.js`) : await import("../tests/fixtures/notes/ui.ts");
+const openTool = process.env.DEV ? "open_gallery_in_browser" : "open_notes_in_browser";
 
 const [a, b] = InMemoryTransport.createLinkedPair();
 await createServer().connect(b);
@@ -20,29 +23,19 @@ agent.setRequestHandler("elicitation/create", async (req) => {
 });
 await agent.connect(a);
 
-// DEV=1 (set by dev.ts): seed notes, and /dev signs the browser in without the Continue page.
-if (process.env.DEV) {
-  for (const [title, body] of [
-    ["Ship the UI layer", "Stateless core, one sync tool"],
-    ["Write-ahead log", "Group commit, fsync batching"],
-    ["Leader election", ""],
-  ])
-    await agent.callTool({ name: "add_note", arguments: { title, body } });
-  await agent.callTool({ name: "pin_note", arguments: { id: 2 } });
-}
-const devSession = async (res) => {
-  await agent.callTool({ name: "open_notes_in_browser", arguments: {} });
-  const r = await ui.site.fetch(new Request(lastUrl, { method: "POST" }));
-  res.writeHead(303, { Location: r.headers.get("location"), "Set-Cookie": r.headers.get("set-cookie") });
+const devSession = async (res: http.ServerResponse) => {
+  await agent.callTool({ name: openTool, arguments: {} });
+  const r = await ui.site.fetch(new Request(lastUrl!, { method: "POST" }));
+  res.writeHead(303, { Location: r.headers.get("location")!, "Set-Cookie": r.headers.get("set-cookie")! });
   res.end();
 };
 
 http
   .createServer(async (req, res) => {
-    if (process.env.DEV && req.url === "/dev") return devSession(res);
+    if (process.env.DEV && (req.url === "/dev" || req.url === "/")) return devSession(res);
     if (
       process.env.DEV &&
-      req.url === "/ui/" &&
+      req.url?.split("?")[0] === "/ui/" &&
       req.method === "GET" &&
       (await ui.site.fetch(new Request("http://localhost:3000/ui/", { headers: { cookie: req.headers.cookie ?? "" } })))
         .status === 401
@@ -59,4 +52,7 @@ http
     }
     ui.site.node(req, res);
   })
-  .listen(3000, "127.0.0.1", () => console.log("ready")); // loopback only: /dev and /agent are unauthenticated test routes, never deploy this file
+  .listen(3000, "127.0.0.1", () => {
+    console.log("ready");
+    if (process.env.DEV) console.log("  Component library: http://localhost:3000/dev");
+  }); // loopback only: /dev and /agent are unauthenticated test routes, never deploy this file

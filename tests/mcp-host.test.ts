@@ -3,8 +3,8 @@
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { AppBridge } from "@modelcontextprotocol/ext-apps/app-bridge";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { createServer } from "../examples/notes-server/src/server.ts";
 import { morph } from "../src/client/morph.ts";
+import { createServer } from "./fixtures/notes/server.ts";
 import { connect as connectTo } from "./helpers.ts";
 
 // The DOM updates asynchronously: retry until it holds, for up to 3 s.

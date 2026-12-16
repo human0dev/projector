@@ -45,23 +45,7 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
 
-  examples/cloudflare-worker:
-    dependencies:
-      '@modelcontextprotocol/server':
-        specifier: ^2.4.0
-        version: 2.4.0
-      mcp-projector:
-        specifier: workspace:*
-        version: link:../..
-      zod:
-        specifier: ^4.6.7
-        version: 4.6.7
-    devDependencies:
-      wrangler:
-        specifier: ^4.168.0
-        version: 4.168.0(@types/node@26.6.11)(vitest@5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
-
-  examples/notes-server:
+  examples/gallery:
     dependencies:
       '@modelcontextprotocol/server':
         specifier: ^2.4.0
@@ -79,6 +63,22 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
+
+  tests/fixtures/notes:
+    dependencies:
+      '@modelcontextprotocol/server':
+        specifier: ^2.4.0
+        version: 2.4.0
+      mcp-projector:
+        specifier: workspace:*
+        version: link:../../..
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      wrangler:
+        specifier: ^4.168.0
+        version: 4.168.0(@types/node@26.6.11)(vitest@5.1.2(@types/node@26.6.11)(happy-dom@21.0.4)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))
 
 packages:
 

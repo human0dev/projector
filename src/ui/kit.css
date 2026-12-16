@@ -376,6 +376,9 @@
   .badge.outline {
     background: transparent;
   }
+  .badges {
+    padding-block: 6px;
+  }
   .dot {
     display: inline-block;
     width: 7px;

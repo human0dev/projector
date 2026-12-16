@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile --filter mcp-projector --filter notes-server-example
+      - run: pnpm install --frozen-lockfile --filter mcp-projector --filter gallery-example
       - id: v
         run: |
           v="v$(node -p 'require("./package.json").version')"

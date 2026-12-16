@@ -10,7 +10,11 @@ Then check what the tools can give you. The UI shows only what read tools return
 
 Pick one tool for `attachTo`, usually the main list or status tool. It only matters to apps that support MCP Apps, which projector hasn't been tested in.
 
-## The view
+## Declarative views (`defineSpecUi`) vs custom HTML (`defineUi`)
+
+Prefer **`defineSpecUi(spec, opts)`** when building standard MCP views (stats, tables, pagination, search/filters, forms, drawers, dialogs, `Kv` inspectors, `Details`, `Code`). It validates the spec with Zod (`ViewSpecSchema`), requires `id` and `rowKey` on tables, and compiles deterministically to Projector's components. Run `npx mcp-projector spec` (or call `specJsonSchema()`) to inspect the full JSON Schema, or run `pnpm dev` and open `http://localhost:3000/dev` for the live visual component library ([`examples/gallery`](https://github.com/jarrod/projector/blob/main/examples/gallery/src/ui.ts)).
+
+Drop down to **`defineUi({ view })`** whenever you need a custom layout or bespoke HTML markup:
 
 ```ts
 view: async ({ call, params }) => {
@@ -24,7 +28,7 @@ view: async ({ call, params }) => {
 - Only read tools can be called: those annotated `readOnlyHint: true`, or listed in `defineUi({ reads })`. Any other is refused before it runs. Use `reads` for tools that only read but aren't annotated, so the server needs no edit. Calls to them never refresh views.
 - Prefer `structuredContent`. If a tool returns only text, parse the text, and check `isError`.
 - `user` is who is viewing (see [Users](#users)). The tools you call already see the same person.
-- `params` is what this viewer is looking at: search text, page, open row. It lives in their browser and starts as `{}`.
+- `params` is what this viewer is looking at: search text, page, open row. It lives in their browser (and syncs with the URL query string in web mode, surviving refresh and Back/Forward) and starts as `{}`.
 - Params can be anything, so read them carefully: `String(params.q ?? "")`.
 - Return `html`, and don't let the view throw. A throwing view shows that viewer nothing.
 - Split a big view into plain functions that return `html`.
@@ -36,10 +40,10 @@ Each component is a function that returns `html`. Children go in as extra argume
 | Kind | Components | Use them for |
 |---|---|---|
 | Layout | `Stack`, `Row`, `Grid`, `Card`, `Header`, `Separator` | Arranging the page. `Grid` of `Stat` for an overview; `Card({ flush: true })` around a table |
-| Data | `Table`, `Stat`, `Badge`, `Dot`, `Empty`, `Skeleton` | Lists, counts, status and empty states |
-| Controls | `Button`, `Form`, `Input`, `Textarea`, `Select`, `Checkbox` | Calling tools (`tool`) or changing params (`set`) |
-| Overlays | `Dialog`, `Close`, `Menu`, `Tabs` | Confirms, create forms, row menus, switching views. All work without JavaScript |
-| Text | `Muted`, `Mono`, `Kbd`, `Icon` | Quieter text, ids and numbers, shortcuts, icons |
+| Data | `Table`, `Pagination`, `Kv`, `Stat`, `Badge`, `Dot`, `Progress`, `Empty`, `Skeleton` | Lists, paging, key-value inspectors, counts, progress bars, status and empty states |
+| Controls | `Button`, `Form`, `Input`, `Textarea`, `Select`, `Checkbox` | Calling tools (`tool`) or changing params (`set`), with optional `confirm` |
+| Overlays | `Dialog`, `Drawer`, `Close`, `Menu`, `Tabs`, `Details` | Modals, slide-over inspectors, row menus, switching views, collapsible sections |
+| Text | `Muted`, `Mono`, `Code`, `Kbd`, `Icon` | Quieter text, ids and numbers, code blocks, shortcuts, shared sprite icons |
 | Theme | `ThemeToggle` | Letting the viewer pick light or dark outside a host |
 
 ## Writing HTML
@@ -68,7 +72,7 @@ Button({ set: { page: 2 } }, "Next")
 
 - **Form values arrive as text.** Inputs and selects send strings, and checkboxes send booleans. Values in `args` keep their type, so put ids and numbers there.
 - **Errors show on the control.** If the handler throws, returns `isError` or fails validation, the message appears next to the control.
-- **Confirm before destroying.** Open a `Dialog` from a button with `opens`, and put the real action in a `Form` inside it.
+- **Confirm before destroying.** Pass `confirm: "Delete this item?"` on a `Button` or `MenuItem` to show a built-in confirmation dialog before calling the tool (or open a custom `Dialog` with `opens` if you need extra form fields).
 - **Any tool you give a button to can be called by anyone who can open the UI,** with any arguments the schema accepts.
 
 ## Live updates
@@ -104,6 +108,7 @@ A few rules that keep it readable:
 
 ## More
 
-- Patterns for queues, filters, paging, detail views and settings: [recipes](../skills/mcp-projector/references/recipes.md).
+- Full declarative `ViewSpec` catalog (all nodes, refs, and actions): [spec reference](../skills/mcp-projector/references/spec.md), or run `npx mcp-projector spec`.
+- Patterns for queues, filters, paging, inspector drawers and settings: [recipes](../skills/mcp-projector/references/recipes.md).
 - When something goes wrong: [troubleshooting](../skills/mcp-projector/references/troubleshooting.md).
 - Every component's props: the types in [`components.ts`](https://github.com/jarrod/projector/blob/main/src/ui/components.ts).

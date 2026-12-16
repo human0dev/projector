@@ -217,7 +217,7 @@ export const Skeleton = (p: { lines?: number; width?: string } = {}) =>
   html`<div class="stack" style="--gap:8px" aria-hidden="true">${Array.from({ length: p.lines ?? 3 }, (_, i) => html`<i class="skel" style="width:${i === (p.lines ?? 3) - 1 ? "60%" : (p.width ?? "100%")}"></i>`)}</div>`;
 
 // ---------- client-side interactivity (native: radios + popover API) ----------
-/** Tabs. Selection lives in the browser and survives live updates. Up to 6 tabs. */
+/** Tabs. Selection lives in the browser and survives live updates (CSS-only previews support up to 6 tabs; runtime supports any count). */
 export const Tabs = (p: { id: string; tabs: { label: unknown; content: unknown }[]; selected?: number }) =>
   html`<div class="tabs" id="${p.id}">${p.tabs.map(
     (t, i) =>

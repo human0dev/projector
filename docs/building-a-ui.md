@@ -12,7 +12,7 @@ Pick one tool for `attachTo`, usually the main list or status tool. It only matt
 
 ## Declarative views (`defineSpecUi`) vs custom HTML (`defineUi`)
 
-Prefer **`defineSpecUi(spec, opts)`** when building standard MCP views (stats, tables, pagination, search/filters, forms, drawers, dialogs, `Kv` inspectors, `Details`, `Code`). It validates the spec with Zod (`ViewSpecSchema`), requires `id` and `rowKey` on tables, and compiles deterministically to Projector's components. Run `npx mcp-projector spec` (or call `specJsonSchema()`) to inspect the full JSON Schema, or run `pnpm dev` and open `http://localhost:3000/dev` for the live visual component library ([`examples/gallery`](https://github.com/jarrod/projector/blob/main/examples/gallery/src/ui.ts)).
+Prefer **`defineSpecUi(spec, opts)`** when building standard MCP views (stats, tables, pagination, search/filters, forms, drawers, dialogs, `Kv` inspectors, `Details`, `Code`). It validates the spec with Zod (`ViewSpecSchema`), requires `id` and `rowKey` on tables, and compiles deterministically to Projector's components. Run `npx mcp-projector spec` (or call `specJsonSchema()`) to inspect the full JSON Schema, or run `pnpm dev` and open `http://localhost:3000/dev` for the live visual component library ([`examples/gallery`](https://github.com/human0dev/projector/blob/main/examples/gallery/src/ui.ts)).
 
 Drop down to **`defineUi({ view })`** whenever you need a custom layout or bespoke HTML markup:
 
@@ -35,7 +35,7 @@ view: async ({ call, params }) => {
 
 ## Components
 
-Each component is a function that returns `html`. Children go in as extra arguments: `Card({ title: "Tasks" }, Table(...))`. Hover one in your editor for its props, or read [`components.ts`](https://github.com/jarrod/projector/blob/main/src/ui/components.ts).
+Each component is a function that returns `html`. Children go in as extra arguments: `Card({ title: "Tasks" }, Table(...))`. Hover one in your editor for its props, or read [`components.ts`](https://github.com/human0dev/projector/blob/main/src/ui/components.ts).
 
 | Kind | Components | Use them for |
 |---|---|---|
@@ -96,7 +96,7 @@ defineUi({ ..., css: ":root { --p-r: 6px }" });   // tweak a token
 defineUi({ ..., css: themes.terminal });          // or themes.pop
 ```
 
-Use the `--p-*` tokens rather than fixed colours so both themes keep working. Tokens are listed in [`tokens.css`](https://github.com/jarrod/projector/blob/main/src/ui/tokens.css).
+Use the `--p-*` tokens rather than fixed colours so both themes keep working. Tokens are listed in [`tokens.css`](https://github.com/human0dev/projector/blob/main/src/ui/tokens.css).
 
 A few rules that keep it readable:
 
@@ -111,4 +111,4 @@ A few rules that keep it readable:
 - Full declarative `ViewSpec` catalog (all nodes, refs, and actions): [spec reference](../skills/mcp-projector/references/spec.md), or run `npx mcp-projector spec`.
 - Patterns for queues, filters, paging, inspector drawers and settings: [recipes](../skills/mcp-projector/references/recipes.md).
 - When something goes wrong: [troubleshooting](../skills/mcp-projector/references/troubleshooting.md).
-- Every component's props: the types in [`components.ts`](https://github.com/jarrod/projector/blob/main/src/ui/components.ts).
+- Every component's props: the types in [`components.ts`](https://github.com/human0dev/projector/blob/main/src/ui/components.ts).

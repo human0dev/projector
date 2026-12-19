@@ -28,10 +28,10 @@ For example: "Open on `list_notes`, watch only" or "Open on `list_notes`, with `
 Keep the target project's existing Projector dependency if present. Otherwise install the latest release with the project's package manager (each release is a `v*` tag with `dist/` built in, and `latest` points at the newest). For pnpm:
 
 ```bash
-pnpm add github:jarrod/projector#latest
+pnpm add github:human0dev/projector#latest
 ```
 
-For npm: `npm install github:jarrod/projector#latest`. Don't write a version number: the `latest` tag always points at the newest release, and the lockfile records the exact commit.
+For npm: `npm install github:human0dev/projector#latest`. Don't write a version number: the `latest` tag always points at the newest release, and the lockfile records the exact commit.
 
 Install a `v*` tag, never a branch: branches hold no `dist/`, so their imports fail.
 

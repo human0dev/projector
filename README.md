@@ -8,7 +8,7 @@
 > **Are you a person?** Give your coding agent this prompt:
 >
 > ```text
-> Install mcp-projector: pnpm add github:jarrod/projector#latest
+> Install mcp-projector: pnpm add github:human0dev/projector#latest
 > Then follow node_modules/mcp-projector/skills/mcp-projector/SKILL.md to attach it to this MCP server and build a view.
 > ```
 >
@@ -39,7 +39,7 @@ Check these before you install. If the server does not meet them, stop and tell 
 Do these steps when the user asks for a UI, dashboard or live view of an MCP server:
 
 1. Check the requirements above.
-2. Install the latest release with the project's package manager: `pnpm add github:jarrod/projector#latest` or `npm install github:jarrod/projector#latest`. Do not write a version number.
+2. Install the latest release with the project's package manager: `pnpm add github:human0dev/projector#latest` or `npm install github:human0dev/projector#latest`. Do not write a version number.
 3. Read `node_modules/mcp-projector/skills/mcp-projector/SKILL.md` and follow it. It tells you what to ask the user.
 4. Set up [web mode](docs/web-mode.md). Web mode needs a secret. Make one with `openssl rand -base64 32`. See [Hosting](#hosting).
 5. Obey the rules below and in `node_modules/mcp-projector/AGENTS.md`. These files match the installed version. They win over this page.

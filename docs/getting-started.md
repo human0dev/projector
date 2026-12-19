@@ -2,7 +2,7 @@
 
 Add a live UI to an existing MCP server. You write one file and change one line. Your tools stay as they are: the UI reads and writes only through them. To have an agent do it, [install the skill](#have-an-agent-do-it).
 
-![The notes example](https://raw.githubusercontent.com/jarrod/projector/main/docs/screenshots/shot-light.png)
+![The notes example](https://raw.githubusercontent.com/human0dev/projector/main/docs/screenshots/shot-light.png)
 
 ## Does it fit?
 
@@ -15,10 +15,10 @@ The UI can only show what your tools return, so you need at least one tool that 
 Install the latest release. Each release is a `v*` tag with `dist/` built in, so nothing builds on install, and the `latest` tag points at the newest one:
 
 ```bash
-pnpm add github:jarrod/projector#latest
+pnpm add github:human0dev/projector#latest
 ```
 
-With npm: `npm install github:jarrod/projector#latest`. Your lockfile records the exact release, and `pnpm update mcp-projector` moves to the latest. To stay on one release, use its tag instead of `latest`, for example `#v0.4.0`, or a range such as `#semver:^0.4.0`.
+With npm: `npm install github:human0dev/projector#latest`. Your lockfile records the exact release, and `pnpm update mcp-projector` moves to the latest. To stay on one release, use its tag instead of `latest`, for example `#v0.4.0`, or a range such as `#semver:^0.4.0`.
 
 ## 2. Write `src/ui.ts`
 
@@ -49,7 +49,7 @@ export const ui = defineSpecUi(
 
 The view gets its data by calling `list_notes`, and the button calls `pin_note`: the same tools the agent calls, through the same handler, as the person viewing.
 
-This assumes `list_notes` returns `structuredContent` and is annotated `readOnlyHint: true`. If it returns only text, pass a `parse` function in `defineSpecUi` (or parse `r.content[0].text` in `defineUi`): see [`tests/fixtures/notes/spec.ts`](https://github.com/jarrod/projector/blob/main/tests/fixtures/notes/spec.ts). If it isn't annotated, list it in `reads: ["list_notes"]` rather than editing the tool. A view can only call read tools, so rendering never changes data.
+This assumes `list_notes` returns `structuredContent` and is annotated `readOnlyHint: true`. If it returns only text, pass a `parse` function in `defineSpecUi` (or parse `r.content[0].text` in `defineUi`): see [`tests/fixtures/notes/spec.ts`](https://github.com/human0dev/projector/blob/main/tests/fixtures/notes/spec.ts). If it isn't annotated, list it in `reads: ["list_notes"]` rather than editing the tool. A view can only call read tools, so rendering never changes data.
 
 ## 3. Attach it
 
@@ -119,7 +119,7 @@ view.close(); await t.close();
 The [`mcp-projector` skill](../skills/mcp-projector/SKILL.md) walks an agent through all of the steps above. It ships in the package, so any agent can use it without installing anything else. Paste this into your agent:
 
 ```text
-Install mcp-projector: pnpm add github:jarrod/projector#latest
+Install mcp-projector: pnpm add github:human0dev/projector#latest
 Then follow node_modules/mcp-projector/skills/mcp-projector/SKILL.md to attach it to this MCP server and build a view.
 ```
 
@@ -128,14 +128,14 @@ Or install the skill first, so your agent finds it whenever you ask for a UI:
 **Claude Code:** install it as a plugin, then ask Claude to add Projector to your server.
 
 ```
-/plugin marketplace add jarrod/projector
+/plugin marketplace add human0dev/projector
 /plugin install mcp-projector@projector
 ```
 
 **Codex:** add the marketplace, then install `mcp-projector` from the plugin list.
 
 ```bash
-codex plugin marketplace add jarrod/projector
+codex plugin marketplace add human0dev/projector
 ```
 
 **Any agent, after installing:** copy the skill into the folder your agent reads skills from. Claude Code reads `.claude/skills/`, and Codex reads `.agents/skills/`.
@@ -150,7 +150,7 @@ mkdir -p .agents/skills && cp -r node_modules/mcp-projector/skills/mcp-projector
 
 ## Next
 
-- A complete visual reference example: [`examples/gallery`](https://github.com/jarrod/projector/blob/main/examples/gallery/src/ui.ts) showcases every `defineSpecUi` component with live previews, spec snippets, and props tables.
+- A complete visual reference example: [`examples/gallery`](https://github.com/human0dev/projector/blob/main/examples/gallery/src/ui.ts) showcases every `defineSpecUi` component with live previews, spec snippets, and props tables.
 - [Building a UI](building-a-ui.md) covers params, actions, styling and the mistakes people make.
 - [How it works](how-it-works.md) explains what happens on each update.
-- Every component and option is typed and documented in the package's types: start at [`components.ts`](https://github.com/jarrod/projector/blob/main/src/ui/components.ts), shipped as `dist/ui/components.d.ts` in the package.
+- Every component and option is typed and documented in the package's types: start at [`components.ts`](https://github.com/human0dev/projector/blob/main/src/ui/components.ts), shipped as `dist/ui/components.d.ts` in the package.

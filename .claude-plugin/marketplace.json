@@ -1,6 +1,6 @@
 {
   "name": "projector",
-  "owner": { "name": "jarrod" },
+  "owner": { "name": "human0dev" },
   "description": "The mcp-projector skill for Claude Code.",
   "plugins": [
     { "name": "mcp-projector", "source": "./", "description": "Add a live, in-browser view to an existing Node.js MCP server, so people can see and act on what its tools do." }

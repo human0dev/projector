@@ -32,7 +32,7 @@ describe("release package", () => {
   // A fixed tag in the docs goes stale at the next release, so install commands ask for the latest.
   test("every install command installs the latest release", () => {
     const refs = docs.flatMap((f) =>
-      [...read(f).matchAll(/github:jarrod\/projector(#[^\s`'"]*)?/g)].map((m) => `${f}: ${m[1] ?? "(no ref)"}`),
+      [...read(f).matchAll(/github:human0dev\/projector(#[^\s`'"]*)?/g)].map((m) => `${f}: ${m[1] ?? "(no ref)"}`),
     );
     expect(refs.length).toBeGreaterThan(0);
     expect(refs.filter((r) => !r.endsWith(": #latest"))).toEqual([]);

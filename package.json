@@ -22,7 +22,7 @@
     "server-rendered",
     "live"
   ],
-  "author": "jarrod",
+  "author": "human0dev",
   "license": "MIT",
   "type": "module",
   "files": [
@@ -78,9 +78,9 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "https://github.com/jarrod/projector.git"
+    "url": "https://github.com/human0dev/projector.git"
   },
-  "homepage": "https://github.com/jarrod/projector#readme",
-  "bugs": "https://github.com/jarrod/projector/issues",
+  "homepage": "https://github.com/human0dev/projector#readme",
+  "bugs": "https://github.com/human0dev/projector/issues",
   "packageManager": "pnpm@10.15.1"
 }

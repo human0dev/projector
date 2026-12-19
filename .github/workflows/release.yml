@@ -1,7 +1,7 @@
 name: release
 # Run by hand (Actions → release → Run workflow) after the version bump is merged to main.
 # Tags v<version from package.json> on a commit that adds the built dist/ on top of main, so apps install a prebuilt
-# package straight from Git: `pnpm add github:jarrod/projector#latest` installs the latest. main itself never holds dist/.
+# package straight from Git: `pnpm add github:human0dev/projector#latest` installs the latest. main itself never holds dist/.
 on: workflow_dispatch
 permissions:
   contents: write
@@ -51,5 +51,5 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           awk -v h="## ${TAG#v} " 'index($0, h) == 1 { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          printf '\nInstall this release: `pnpm add github:jarrod/projector#%s` (or `#latest` for the newest release)\n' "$TAG" >> "$RUNNER_TEMP/notes.md"
+          printf '\nInstall this release: `pnpm add github:human0dev/projector#%s` (or `#latest` for the newest release)\n' "$TAG" >> "$RUNNER_TEMP/notes.md"
           gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"

@@ -124,6 +124,7 @@ All paths are in `node_modules/mcp-projector/`. Each file matches the installed 
 | Patterns: queues, filters, paging, drawers | [`skills/mcp-projector/references/recipes.md`](skills/mcp-projector/references/recipes.md) |
 | Errors and fixes | [`skills/mcp-projector/references/troubleshooting.md`](skills/mcp-projector/references/troubleshooting.md) |
 | Links, auth and hosting | [`docs/web-mode.md`](docs/web-mode.md) |
+| One web host for several MCP servers | [`docs/host.md`](docs/host.md) |
 | Changes between versions | [`CHANGELOG.md`](CHANGELOG.md) |
 
 To change projector itself: `corepack enable && pnpm install && pnpm test`. License: [MIT](LICENSE).

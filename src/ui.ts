@@ -76,7 +76,7 @@ type ToolCall = (request: any, extra: any) => Promise<any>;
 type ServerLike = { registerTool: (...a: any[]) => any; registerResource: (...a: any[]) => any; server: any };
 
 // Not a secret. Synchronous and without node: built-ins, so it also runs at import time on Workers.
-const hash = (s: string) => {
+export const hash = (s: string) => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);

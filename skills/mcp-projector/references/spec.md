@@ -30,6 +30,7 @@ export const ui = defineSpecUi(
       { label: "New job", icon: "plus", opens: "new-job" },
     ],
     body: [ /* NodeSpec[] */ ],        // required: ordered list of UI nodes
+    summary: [ /* NodeSpec[] */ ],     // optional: short body shown instead of `body` (no actions) when params.view is "summary", as on a multi-target host's home page (docs/host.md)
   },
   {
     attachTo: ["list_jobs"],           // optional: MCP Apps resourceUri hint

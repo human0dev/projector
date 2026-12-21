@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 (2026-12-22)
+- Added `defineHost({ name, origin, secret, targets })`: a web host with no MCP server of its own that serves the views of several MCP servers at one origin, from one link and one cookie. Each target (`HostTarget`: `name`, `title`, `mcp`) has its own path (`/<name>/`), every page has a nav strip, and the home page stacks one view from each target. The host renders no view: it forwards each call to the target with the link's token. See `docs/host.md`.
+- Added `mintHostLink(host, { token, expiresAt, label })`, so another program that holds the same secret can make a link the host accepts (Web Crypto only). The host's `claim` keeps it single-use.
+- A host link can carry a short `label`, shown HTML-escaped on the Continue page and on every page of the host.
+- Added an optional `summary` body to `ViewSpec`, rendered in place of `body` when the viewer's `view` param is `"summary"`. A host's home page asks every target for that view; a UI without a summary shows its full view.
+- Single-server `defineUi` and `defineSpecUi` are unchanged.
+
 ## 0.6.1 (2026-12-17)
 - Fixed `<select>` controls inside `.row` / `toolbar` taking 100% width and wrapping onto a separate line instead of sitting inline with search inputs and buttons; added `-webkit-appearance: none` on `select.input` for WebKit chevron rendering and a minimum width on `.row > .grow:has(> .input)` for clean narrow-viewport wrapping.
 - Fixed empty `Kv` / `kv` fields rendering blank space: empty values (`""`, `null`, `undefined`, blank strings, and empty badges) now render a muted `—` fallback by default, and added an optional `omitEmpty` prop (`Kv` and `ViewSpec` `kv` node) to omit empty fields instead.

@@ -1,6 +1,6 @@
 {
   "name": "mcp-projector",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Bolt a live, styled human UI onto any MCP server. No framework.",
   "scripts": {
     "build": "node scripts/build.ts",

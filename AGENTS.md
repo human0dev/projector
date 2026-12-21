@@ -47,4 +47,5 @@ Test with `testUi` from `mcp-projector/testing`: it drives the server as an agen
 | Patterns: queues, filters, paging, drawers, settings | `skills/mcp-projector/references/recipes.md` |
 | From a symptom to its fix | `skills/mcp-projector/references/troubleshooting.md` |
 | Links, sessions, hosting | `docs/web-mode.md` |
+| One web host for several MCP servers (`defineHost`, `mintHostLink`) | `docs/host.md` |
 | What changed between versions | `CHANGELOG.md` |

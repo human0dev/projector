@@ -29,8 +29,13 @@ export type WebOptions = {
    *  on the attached server. */
   mcp?: string | ((req: Request) => Promise<Response>);
 };
+/** One MCP server a multi-target host shows: its path segment, its title in the nav, and its MCP endpoint (as `web.mcp`). */
+export type HostTarget = { name: string; title: string; mcp: NonNullable<WebOptions["mcp"]> };
 type Deps = {
   name: string;
+  /** A multi-target host (defineHost): no server of its own, one path per target, a nav and a home page. */
+  title?: string;
+  targets?: HostTarget[];
   css: string;
   runtime: string;
   tag: string;
@@ -39,7 +44,7 @@ type Deps = {
   local: (name: string, args: unknown) => Promise<any>;
 };
 /** What a link and a session cookie hold, sealed: the agent's bearer token (none without auth), and when it ends. */
-type Grant = { id?: string; t?: string; exp: number; until?: number };
+type Grant = { id?: string; t?: string; exp: number; until?: number; l?: string };
 const MAX_BODY = 1_000_000; // bytes the Node adapter will buffer for one request
 const MAX_TOKEN = 3800;
 const TIMEOUT = 30_000; // ms a browser request waits for web.mcp // a browser drops a cookie over about 4096 bytes without saying so; this leaves room for its name and attributes
@@ -60,8 +65,9 @@ export function createWeb(d: Deps, opts: WebOptions) {
     up: Promise<void> | undefined,
     srv: any;
   const assetTag = d.tag,
-    name = esc(d.name),
+    name = esc(d.title ?? d.name),
     secret = opts.secret,
+    targets = d.targets,
     mcp = opts.mcp;
   if ((origin || secret != null) && !(typeof secret === "string" && secret.length >= 32))
     throw new Error(
@@ -77,7 +83,7 @@ export function createWeb(d: Deps, opts: WebOptions) {
       `web.origin must be https (http only on localhost), and an origin only, like "https://app.example.com": no path, query or trailing slash.`,
     );
   // Without web.mcp a browser's calls run in this process, past whatever auth guards the server's endpoint: only the self-started local listener may.
-  if (origin && !mcp)
+  if (origin && !mcp && !targets)
     throw new Error(
       "Set web.mcp with web.origin: every browser request must reach the server through its own MCP endpoint and auth.",
     );
@@ -146,6 +152,11 @@ export function createWeb(d: Deps, opts: WebOptions) {
       status,
       headers: { ...sec, ...(secure() ? { "Strict-Transport-Security": "max-age=31536000" } : {}), ...h },
     });
+  /** A host's strip on every signed-in page: home, each target, and the label its link carried. */
+  const nav = (g: Grant, cur?: string) =>
+    `<nav class="p-nav"><a href="${base}/"${cur ? "" : ' aria-current="page"'}>${name}</a>${targets!
+      .map((t) => `<a href="${base}/${t.name}/"${t.name === cur ? ' aria-current="page"' : ""}>${esc(t.title)}</a>`)
+      .join("")}${g.l ? `<span>${esc(g.l)}</span>` : ""}</nav>`;
   const page = (title: string, body: string, status = 200) =>
     res(
       `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="${base}/a/${assetTag}.css"></head><body>${ICON_SPRITE}${body}</body></html>`,
@@ -188,7 +199,7 @@ export function createWeb(d: Deps, opts: WebOptions) {
 
   /** One tools/call for a browser, as one MCP request to web.mcp with its token (no Authorization without one), ended
    *  with the browser's request or after TIMEOUT. A refused token (401, 403) throws UNAUTH; any other non-2xx, an error. */
-  async function call(t: string | undefined, tool: string, args: unknown, s: AbortSignal) {
+  async function call(t: string | undefined, tool: string, args: unknown, s: AbortSignal, mcp = opts.mcp) {
     if (!mcp) return d.local(tool, args);
     const h: Record<string, string> = {
       "Content-Type": "application/json",
@@ -237,8 +248,8 @@ export function createWeb(d: Deps, opts: WebOptions) {
     ]);
   }
   /** The view for this browser: p_sync through the server, which renders it for the user the token belongs to. */
-  const sync = async (t: string | undefined, a: object, s: AbortSignal) => {
-    const r: any = await call(t, "p_sync", a, s);
+  const sync = async (t: string | undefined, a: object, s: AbortSignal, mcp = opts.mcp) => {
+    const r: any = await call(t, "p_sync", a, s, mcp);
     if (!r?.structuredContent || r.isError) throw new Error();
     return r.structuredContent;
   };
@@ -246,7 +257,7 @@ export function createWeb(d: Deps, opts: WebOptions) {
   async function fetch(req: Request): Promise<Response | null> {
     const url = new URL(req.url);
     if (!owns(url.pathname)) return null;
-    const path = url.pathname.slice(base.length) || "/";
+    let path = url.pathname.slice(base.length) || "/";
 
     if (req.method === "GET" && path === `/a/${assetTag}.css`) return asset(d.css, "text/css");
     if (req.method === "GET" && path === `/a/${assetTag}.js`) return asset(d.runtime, "text/javascript");
@@ -259,7 +270,7 @@ export function createWeb(d: Deps, opts: WebOptions) {
       if (req.method === "GET")
         return page(
           `Open ${name}`,
-          `<main class="gate"><h1>Open ${name}</h1><p>You were sent a private link. It works once.</p><form method="post"><button class="btn">Continue</button></form></main>`,
+          `<main class="gate"><h1>Open ${name}</h1><p>You were sent a private link. It works once.</p>${g.l ? `<p>${esc(g.l)}</p>` : ""}<form method="post"><button class="btn">Continue</button></form></main>`,
         );
       if (req.method !== "POST") return res(null, 405);
       // Only our own Continue page may redeem: another site must not sign this browser in to someone else's session.
@@ -276,13 +287,21 @@ export function createWeb(d: Deps, opts: WebOptions) {
       const exp = Math.min(Date.now() + sessionTtl, g.until ?? Infinity);
       return res(null, 303, {
         Location: `${base}/`,
-        "Set-Cookie": `${ck()}=${await seal("session", { t: g.t, exp })}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor((exp - Date.now()) / 1000)}${secure() ? "; Secure" : ""}`,
+        "Set-Cookie": `${ck()}=${await seal("session", { t: g.t, exp, l: g.l })}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${Math.floor((exp - Date.now()) / 1000)}${secure() ? "; Secure" : ""}`,
       });
     }
 
+    // A host: "/" is its home page, and each target has the single-server routes under /<target name>.
+    const get = req.method === "GET",
+      tm = targets && /^\/([\w-]+)(\/.*)?$/.exec(path),
+      tg = tm && targets.find((t) => t.name === tm[1]),
+      home = targets && path === "/" && get,
+      at = tg ? `${base}/${tg.name}` : base;
+    if (targets && !tg && !home) return json({ error: "not found" }, 404);
+    if (tm) path = tm[2] ?? "/";
     const g = await session(req);
     const out =
-      path === "/" && req.method === "GET"
+      path === "/" && get
         ? () =>
             page(
               "No active session",
@@ -292,7 +311,27 @@ export function createWeb(d: Deps, opts: WebOptions) {
         : () => json({ error: "unauthorized" }, 401);
     if (!g) return out();
 
-    if (path === "/" && req.method === "GET") {
+    if (home) {
+      // One view from each target, as that server renders it for `view: "summary"`. Shown as it is: no runtime here.
+      let refused = 0;
+      const parts = await Promise.all(
+        targets.map(async (t) => {
+          let v = `<p class="muted">Not available right now.</p>`;
+          try {
+            v = String((await sync(g.t, { params: { view: "summary" } }, req.signal, t.mcp)).html).replace(
+              '<p-f id="p-root">',
+              "<p-f>",
+            );
+          } catch (e) {
+            if (e === UNAUTH) refused++;
+          }
+          return `<section>${v}<a class="btn" href="${base}/${t.name}/">Open ${esc(t.title)}</a></section>`;
+        }),
+      );
+      return refused === targets.length ? out() : page(name, `${nav(g)}<main class="p-home">${parts.join("")}</main>`);
+    }
+
+    if (path === "/" && get) {
       const initParams: Record<string, unknown> = {};
       for (const [k, v] of url.searchParams) {
         try {
@@ -303,11 +342,14 @@ export function createWeb(d: Deps, opts: WebOptions) {
       }
       let s: { h: string; html?: string };
       try {
-        s = await sync(g.t, { params: initParams }, req.signal);
+        s = await sync(g.t, { params: initParams }, req.signal, tg?.mcp);
       } catch (e) {
         return e === UNAUTH ? out() : res(null, 500);
       }
-      return page(name, `${s.html}${d.state({ h: s.h, base })}<script src="${base}/a/${assetTag}.js"></script>`);
+      return page(
+        tg ? `${esc(tg.title)} · ${name}` : name,
+        `${tg ? nav(g, tg.name) : ""}${s.html}${d.state({ h: s.h, base: at })}<script src="${base}/a/${assetTag}.js"></script>`,
+      );
     }
 
     if (req.method !== "POST") return json({ error: "not found" }, 404);
@@ -332,12 +374,13 @@ export function createWeb(d: Deps, opts: WebOptions) {
               params: p && typeof p === "object" && !Array.isArray(p) ? p : {},
             },
             req.signal,
+            tg?.mcp,
           ),
         );
       }
-      const tm = /^\/tool\/([\w.-]+)$/.exec(path);
-      if (!tm || tm[1] === "p_sync") return json({ error: "not found" }, 404); // sync has its own route
-      const r: any = await call(g.t, tm[1], body, req.signal);
+      const m = /^\/tool\/([\w.-]+)$/.exec(path);
+      if (!m || m[1] === "p_sync") return json({ error: "not found" }, 404); // sync has its own route
+      const r: any = await call(g.t, m[1], body, req.signal, tg?.mcp);
       return r?.isError ? json({ error: r.content?.[0]?.text ?? "tool error" }, 400) : json(r);
     } catch (e) {
       return e === UNAUTH ? out() : json({ error: "error" }, 500);
@@ -428,11 +471,11 @@ export function createWeb(d: Deps, opts: WebOptions) {
               throw e;
             })),
     /** Mint a single-use link that carries this authInfo's bearer token. Use ui.link(extra), which reads it from the MCP request. */
-    async link(a?: { token?: string; expiresAt?: number }) {
+    async link(a?: { token?: string; expiresAt?: number; label?: string }) {
       if (!origin) throw new Error("The web UI is still starting.");
       if (a && !a.token)
         throw new Error("This request has authInfo but no bearer token (authInfo.token) to hand to the browser.");
-      if (a && !mcp)
+      if (a && !mcp && !targets)
         throw new Error(
           "Set web.mcp: a browser opened from an authenticated request calls the server's MCP endpoint with its token.",
         );
@@ -443,6 +486,7 @@ export function createWeb(d: Deps, opts: WebOptions) {
         t: a?.token,
         exp: Math.min(Date.now() + linkTtl, until ?? Infinity),
         until,
+        l: a?.label,
       });
       if (t.length > MAX_TOKEN)
         throw new Error(

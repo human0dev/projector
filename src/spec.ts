@@ -470,6 +470,9 @@ export const ViewSpecSchema = z.object({
   reads: z.array(z.string()).min(1),
   actions: z.array(ActionSpecSchema).optional(),
   body: z.array(NodeSpecSchema),
+  /** A short body shown in place of `body` when the viewer's `view` param is "summary": what a multi-target host's
+   *  home page asks for. Without it, the full view is shown there. */
+  summary: z.array(NodeSpecSchema).optional(),
 });
 export type ViewSpec = z.infer<typeof ViewSpecSchema>;
 
@@ -893,10 +896,13 @@ export function defineSpecUi(rawSpec: ViewSpec, opts: SpecUiOptions = {}): Ui {
         }),
       );
       const ctx: EvalCtx = { data: Object.fromEntries(entries), params };
-      const actions = [
-        ...(spec.themeToggle !== false ? [ThemeToggle()] : []),
-        ...(spec.actions?.map((a) => renderAction(a, ctx)) ?? []),
-      ];
+      const short = params.view === "summary" && spec.summary;
+      const actions = short
+        ? []
+        : [
+            ...(spec.themeToggle !== false ? [ThemeToggle()] : []),
+            ...(spec.actions?.map((a) => renderAction(a, ctx)) ?? []),
+          ];
       return html`
         <div class="stack" style="--gap:20px;max-width:${spec.maxWidth ?? 880}px;margin:0 auto">
           ${Header({
@@ -906,7 +912,7 @@ export function defineSpecUi(rawSpec: ViewSpec, opts: SpecUiOptions = {}): Ui {
               : spec.description,
             actions: actions.length ? actions : undefined,
           })}
-          ${spec.body.map((node) => compileNode(node, ctx))}
+          ${(short || spec.body).map((node) => compileNode(node, ctx))}
         </div>
       `;
     },
